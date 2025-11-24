@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>XAUUSD Financial Calculator Suite</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles for aesthetic enhancements */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0d1117; /* Dark background */
+            color: #c9d1d9;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .card {
+            background-color: #161b22; /* Slightly lighter dark card */
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.7);
+        }
+        input[type="text"], input[type="password"], input[type="number"] {
+            background-color: #0d1117;
+            border: 1px solid #30363d;
+            color: #c9d1d9;
+            transition: all 0.2s;
+        }
+        input[type="text"]:focus, input[type="password"]:focus, input[type="number"]:focus {
+            outline: none;
+            border-color: #58a6ff;
+            box-shadow: 0 0 0 3px rgba(88, 166, 255, 0.3);
+        }
+        
+        /* Unified green style for all main buttons */
+        .btn-unified {
+            background-color: #238636; /* GitHub green */
+            transition: background-color 0.2s ease, transform 0.1s, box-shadow 1.5s ease-out;
+            animation: silentPulse 3s infinite ease-in-out alternate; /* Silent animation */
+        }
+        .btn-unified:hover {
+            background-color: #2ea043;
+            transform: translateY(-1px);
+            box-shadow: 0 0 15px rgba(45, 160, 67, 0.6); /* Subtle shadow on hover */
+        }
+
+        /* Standard calculation button styles (same base, but without silentPulse for distinction) */
+        .btn-calculate {
+            background-color: #2ea043; /* Slightly brighter green for action */
+            transition: background-color 0.2s ease, transform 0.1s;
+        }
+        .btn-calculate:hover {
+            background-color: #38b451;
+            transform: translateY(-1px);
+        }
+
+        .result-box {
+            background-color: #0d1117;
+            border-left: 4px solid #58a6ff;
+        }
+
+        /* Animation for the silent button pulse */
+        @keyframes silentPulse {
+            0% { box-shadow: 0 0 5px rgba(45, 160, 67, 0.3); }
+            100% { box-shadow: 0 0 10px rgba(45, 160, 67, 0.5); }
+        }
+
+        /* Animated Developer Credit Style */
+        .developer-credit {
+            font-size: 1.125rem; /* text-lg */
+            font-weight: 600; /* font-semibold */
+            margin-top: -0.75rem; /* Pull it closer to the main title */
+            margin-bottom: 1.5rem;
+            animation: colorBeat 1.5s infinite alternate ease-in-out;
+        }
+
+        @keyframes colorBeat {
+            0% { color: #f687b3; text-shadow: 0 0 5px rgba(246, 135, 179, 0.4); } /* Pink base */
+            100% { color: #a3e635; text-shadow: 0 0 10px rgba(163, 230, 53, 0.8); } /* Vibrant green/yellow beat */
+        }
+        
+        /* Transition for page switching */
+        .page {
+            transition: opacity 0.5s ease;
+        }
+
+        /* --- New Loading Screen Styles --- */
+        #loadingScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #0d1117; /* Match body background */
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 50; /* High z-index to cover everything initially */
+            opacity: 1;
+            transition: opacity 0.5s ease;
+        }
+
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-top: 4px solid #58a6ff; /* Blue spinner */
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Table styling for breakdown */
+        .breakdown-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+        .breakdown-table th, .breakdown-table td {
+            padding: 0.75rem;
+            text-align: left;
+            border-bottom: 1px solid #30363d;
+        }
+        .breakdown-table th {
+            background-color: #1f242b;
+            font-weight: 600;
+            color: #58a6ff;
+            text-transform: uppercase;
+        }
+        .breakdown-table tr:hover {
+            background-color: #1f242b;
+        }
+
+        /* ---------------------------------- */
+    </style>
+</head>
+<body class="p-4">
+    
+    <!-- Initial Loading Screen -->
+    <div id="loadingScreen">
+        <div class="spinner mb-4"></div>
+        <p class="text-sm text-gray-400">Loading Financial Suite...</p>
+    </div>
+
+    <div class="card p-6 md:p-10 w-full max-w-lg rounded-xl">
+        
+        <!-- Login Page (Initial View) -->
+        <div id="loginPage" class="page">
+            <h1 class="text-4xl font-extrabold text-center mb-4 text-white">🔒 Access Required</h1>
+            
+            <p class="developer-credit text-center mb-6">Secured by Prince Collins</p>
+            
+            <div class="space-y-4">
+                <!-- Username Input -->
+                <div>
+                    <label for="username" class="block text-sm font-medium mb-1">Username</label>
+                    <input type="text" id="username" placeholder="Enter Username"
+                           class="w-full p-3 rounded-lg">
+                </div>
+
+                <!-- Password Input -->
+                <div>
+                    <label for="password" class="block text-sm font-medium mb-1">Password</label>
+                    <input type="password" id="password" placeholder="Enter Password"
+                           class="w-full p-3 rounded-lg" onkeypress="if(event.key === 'Enter') handleLogin()">
+                </div>
+            </div>
+
+            <!-- Error Message Box -->
+            <div id="loginErrorMessage" class="hidden mt-4 bg-red-900/30 border border-red-700/50 p-3 rounded-lg text-sm text-red-300">
+                Invalid Username or Password. Please try again.
+            </div>
+
+            <!-- Login Button -->
+            <button onclick="handleLogin()"
+                    class="btn-calculate w-full mt-8 p-3 rounded-lg text-lg font-semibold shadow-lg hover:shadow-xl transition duration-300">
+                Login
+            </button>
+            
+        </div>
+
+        <!-- Home Page (Hidden Initially) -->
+        <div id="homePage" class="page hidden">
+            <h1 class="text-4xl font-extrabold text-center mb-4 text-white">💰 Financial Analysis Tools</h1>
+            
+            <p class="developer-credit text-center">Created by Prince Collins</p>
+            
+            <p class="text-center text-md mb-6 text-gray-400">Welcome! Select a specialized calculator to begin your analysis.</p>
+
+            <!-- Dynamic Gold Analytics Tool (Simulated Live Data) -->
+            <div id="goldAnalyticsTool" class="bg-gray-800/50 p-4 rounded-xl mb-6 border border-yellow-600 shadow-xl">
+                <h3 class="text-xl font-bold text-yellow-400 mb-2 flex items-center">
+                    <!-- Gold Ingot SVG Icon -->
+                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.92M11 5.882a2.25 2.25 0 012.25-2.25h.75M11 5.882v-1.75a2.25 2.25 0 01-2.25 2.25h-.75M13.25 3.632v-1.75a2.25 2.25 0 00-2.25 2.25h-.75M13.25 3.632h.75M10.25 3.632h-.75"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 15v4m-3-4v4m-3-4v4m9-11v4m-3-4v4m-3-4v4"></path>
+                    </svg>
+                    XAUUSD Live Feed (Simulated)
+                </h3>
+                <div class="flex justify-between items-end mb-2">
+                    <div>
+                        <span class="text-xs text-gray-400 block">Current Price</span>
+                        <span id="livePrice" class="text-3xl font-extrabold text-white">0000.00</span>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-xs text-gray-400 block">Daily Change</span>
+                        <span id="liveChange" class="text-xl font-bold text-gray-400">0.00 (0.00%)</span>
+                    </div>
+                </div>
+                <!-- Volatility/Direction Indicator Bar -->
+                <div class="h-2 bg-gray-900 rounded-full overflow-hidden">
+                    <div id="liveBar" class="h-full transition-all duration-1000 ease-in-out" style="width: 50%;"></div>
+                </div>
+                <p class="text-xs text-gray-500 mt-1 text-right">Volatility Indicator</p>
+            </div>
+
+            <!-- Attractive Notes (Gold/Compounding Statements) -->
+            <div class="space-y-3 mb-8">
+                <p class="text-sm p-3 bg-gray-700/30 rounded-lg border-l-4 border-yellow-500">
+                    <span class="font-bold text-yellow-300">💡 Strategy Focus:</span> **XAUUSD** (Gold) requires precise risk assessment. Use the Payout tool for exact entry/exit planning.
+                </p>
+                <p class="text-sm p-3 bg-gray-700/30 rounded-lg border-l-4 border-green-500">
+                    <span class="font-bold text-green-300">📈 Power of Compounding:</span> Model your long-term account growth using a fixed daily geometric progression.
+                </p>
+            </div>
+            
+            <h2 class="text-xl font-semibold mb-3 text-white">Select a Calculator:</h2>
+            <div class="flex justify-between space-x-4 mb-6">
+                <button onclick="showPage('payoutPage')"
+                        class="btn-unified w-1/2 p-3 rounded-lg text-sm font-semibold shadow-lg">
+                    📊 XAUUSD Payout Calculator
+                </button>
+                <button onclick="showPage('compoundingPage')"
+                        class="btn-unified w-1/2 p-3 rounded-lg text-sm font-semibold shadow-lg">
+                    📈 Geometric Progression (Compounding)
+                </button>
+            </div>
+            
+            <!-- LOGOUT BUTTON -->
+            <button onclick="handleLogout()"
+                    class="w-full p-3 rounded-lg text-sm font-semibold bg-red-600 hover:bg-red-700 transition duration-150 shadow-lg">
+                🚪 Log Out
+            </button>
+
+        </div>
+
+        <!-- XAUUSD Payout Calculator Page (Hidden Initially) -->
+        <div id="payoutPage" class="page hidden">
+            <h1 class="text-3xl font-bold text-center mb-2 text-white">XAUUSD Payout Calculator</h1>
+            <p class="text-center text-sm mb-6 text-gray-400">Estimate profit or loss based on market movement and position size.</p>
+
+            <!-- Back Button -->
+            <button onclick="showPage('homePage')"
+                    class="w-full mb-4 p-2 rounded-lg text-sm font-semibold bg-gray-600/50 hover:bg-gray-700/50 transition duration-150">
+                ← Back to Home Menu
+            </button>
+
+            <!-- Definition of Pip for XAUUSD -->
+            <div class="bg-blue-900/30 border border-blue-700/50 p-3 rounded-lg text-sm mb-6">
+                <p class="font-semibold text-blue-300">Pip Definition:</p>
+                <p class="text-blue-200">For XAUUSD, **1 Pip** is **$0.10** (a 10-cent price movement). The standard lot value is $10.00/pip.</p>
+            </div>
+
+            <div class="space-y-4">
+                <!-- Pips Target -->
+                <div>
+                    <label for="pipsTarget" class="block text-sm font-medium mb-1">Pips Target / Movement</label>
+                    <input type="number" id="pipsTarget" min="0.01" step="0.01"
+                           class="w-full p-3 rounded-lg">
+                </div>
+
+                <!-- Lot Size -->
+                <div>
+                    <label for="lotSize" class="block text-sm font-medium mb-1">Lot Size Used</label>
+                    <input type="number" id="lotSize" min="0.0001" step="0.01"
+                           class="w-full p-3 rounded-lg">
+                </div>
+
+                <!-- Number of Trades -->
+                <div>
+                    <label for="numTrades" class="block text-sm font-medium mb-1">Number of Trades (Multiplier)</label>
+                    <input type="number" id="numTrades" min="1" step="1"
+                           class="w-full p-3 rounded-lg">
+                </div>
+            </div>
+
+            <!-- Calculate Button -->
+            <button onclick="calculatePayout()"
+                    class="btn-calculate w-full mt-8 p-3 rounded-lg text-lg font-semibold shadow-lg hover:shadow-xl transition duration-300">
+                Calculate Total Payout
+            </button>
+
+            <!-- Result Display -->
+            <div id="payoutResultContainer" class="mt-8 hidden">
+                <h2 class="text-xl font-semibold mb-2">Calculated Payout Result</h2>
+                <div class="result-box p-4 rounded-lg">
+                    <p class="text-gray-400">Total Payout (Profit/Loss):</p>
+                    <p id="payoutResult" class="text-4xl font-extrabold text-green-400 mt-1">$0.00</p>
+                    <p id="payoutDetails" class="text-sm mt-3 text-gray-500"></p>
+                </div>
+            </div>
+
+            <!-- Error Message Box -->
+            <div id="payoutErrorMessage" class="hidden mt-4 bg-red-900/30 border border-red-700/50 p-3 rounded-lg text-sm text-red-300">
+                Please enter valid positive numerical values for all fields.
+            </div>
+        </div>
+
+        <!-- Geometric Progression (Compounding) Calculator Page (Hidden Initially) -->
+        <div id="compoundingPage" class="page hidden">
+            <h1 class="text-3xl font-bold text-center mb-2 text-white">Compounding Growth Calculator</h1>
+            <p class="text-center text-sm mb-6 text-gray-400">Model capital growth using a fixed daily percentage increase.</p>
+            
+            <!-- Back Button -->
+            <button onclick="showPage('homePage')"
+                    class="w-full mb-4 p-2 rounded-lg text-sm font-semibold bg-gray-600/50 hover:bg-gray-700/50 transition duration-150">
+                ← Back to Home Menu
+            </button>
+
+            <!-- Formula Note -->
+            <div class="bg-yellow-900/30 border border-yellow-700/50 p-3 rounded-lg text-sm mb-6">
+                <p class="font-semibold text-yellow-300">Geometric Formula:</p>
+                <p class="text-yellow-200">$$A_n = P (1 + r)^n$$ Where $P$ = Initial Capital, $r$ = Rate of Increase, $n$ = Number of Periods (Days).</p>
+            </div>
+
+            <div class="space-y-4">
+                <!-- Initial Capital -->
+                <div>
+                    <label for="initialCapital" class="block text-sm font-medium mb-1">Initial Capital ($)</label>
+                    <input type="number" id="initialCapital" min="0.01" step="1"
+                           class="w-full p-3 rounded-lg">
+                </div>
+
+                <!-- Percentage Increase -->
+                <div>
+                    <label for="percentIncrease" class="block text-sm font-medium mb-1">Daily Percentage Increase (%)</label>
+                    <input type="number" id="percentIncrease" min="0.01" step="0.1"
+                           class="w-full p-3 rounded-lg">
+                </div>
+
+                <!-- Number of Days -->
+                <div>
+                    <label for="numDays" class="block text-sm font-medium mb-1">Number of Days / Periods</label>
+                    <input type="number" id="numDays" min="1" step="1"
+                           class="w-full p-3 rounded-lg">
+                </div>
+            </div>
+
+            <!-- Calculate Button -->
+            <button onclick="calculateCompounding()"
+                    class="btn-calculate w-full mt-8 p-3 rounded-lg text-lg font-semibold shadow-lg hover:shadow-xl transition duration-300">
+                Calculate Final Capital
+            </button>
+
+            <!-- Error Message Box -->
+            <div id="compoundingErrorMessage" class="hidden mt-4 bg-red-900/30 border border-red-700/50 p-3 rounded-lg text-sm text-red-300">
+                Please enter valid positive numerical values for all fields.
+            </div>
+
+            <!-- Result Display -->
+            <div id="compoundingResultContainer" class="mt-8 hidden">
+                <h2 class="text-xl font-semibold mb-2">Calculated Growth Result</h2>
+                <div class="result-box p-4 rounded-lg">
+                    <p class="text-gray-400">Final Capital After <span id="daysSpan"></span> Days:</p>
+                    <p id="finalCapitalResult" class="text-4xl font-extrabold text-blue-400 mt-1">$0.00</p>
+                    <p id="totalProfitResult" class="text-md mt-3 font-semibold text-green-300"></p>
+                </div>
+            </div>
+            
+            <!-- Daily Breakdown Container -->
+            <div id="dailyBreakdownContainer" class="mt-6">
+                <!-- Daily growth table will be inserted here by JavaScript -->
+            </div>
+            
+        </div>
+
+    </div>
+
+    <script type="module">
+        // --- Firebase Initialization (Mandatory Environment Setup) ---
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Global variables provided by the environment
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        let app, db, auth;
+
+        // Function to initialize Firebase and authenticate
+        async function initializeFirebase() {
+            if (!firebaseConfig) {
+                console.error("Firebase configuration is missing.");
+                return;
+            }
+            // Set log level for debugging, as per instructions
+            setLogLevel('Debug');
+            app = initializeApp(firebaseConfig);
+            auth = getAuth(app);
+            db = getFirestore(app);
+
+            try {
+                if (initialAuthToken) {
+                    await signInWithCustomToken(auth, initialAuthToken);
+                    console.log("Firebase signed in with custom token.");
+                } else {
+                    await signInAnonymously(auth);
+                    console.log("Firebase signed in anonymously.");
+                }
+            } catch (error) {
+                console.error("Firebase authentication error:", error);
+            }
+        }
+        
+        // --- NEW DYNAMIC ANALYTICS LOGIC ---
+        function startLiveDataSimulation() {
+            const livePriceEl = document.getElementById('livePrice');
+            const liveChangeEl = document.getElementById('liveChange');
+            const liveBarEl = document.getElementById('liveBar');
+            
+            // Initial base price for XAUUSD simulation
+            let basePrice = 2300.00;
+            const initialPrice = 2300.00;
+
+            function updateData() {
+                // Price simulation: small random fluctuation
+                const delta = (Math.random() - 0.5) * 0.5; // +/- 0.25 range
+                basePrice += delta;
+                const currentPrice = basePrice.toFixed(2);
+                
+                // Change simulation (compared to the static initial price)
+                const rawChange = currentPrice - initialPrice;
+                const percentChange = (rawChange / initialPrice) * 100;
+
+                const isPositive = rawChange >= 0;
+                const colorClass = isPositive ? 'text-green-400' : 'text-red-400';
+                const barColorClass = isPositive ? 'bg-green-500' : 'bg-red-500';
+                const sign = isPositive ? '+' : '';
+                
+                livePriceEl.textContent = currentPrice;
+                
+                liveChangeEl.textContent = `${sign}${rawChange.toFixed(2)} (${sign}${percentChange.toFixed(2)}%)`;
+                // Set classes dynamically
+                liveChangeEl.classList.remove('text-green-400', 'text-red-400', 'text-gray-400');
+                liveChangeEl.classList.add(colorClass);
+
+                // Bar simulation (volatility indicator based on delta)
+                // Width ranges from 10% to 90%
+                const barWidth = Math.max(10, Math.min(90, 50 + delta * 20)); 
+                liveBarEl.style.width = `${barWidth}%`;
+                
+                // Set bar color
+                liveBarEl.classList.remove('bg-green-500', 'bg-red-500');
+                liveBarEl.classList.add(barColorClass);
+            }
+            
+            // Run once immediately, then every 1.5 seconds
+            updateData();
+            // Clear any existing interval to prevent duplicates
+            if (window.liveDataInterval) {
+                clearInterval(window.liveDataInterval);
+            }
+            window.liveDataInterval = setInterval(updateData, 1500);
+        }
+
+        function stopLiveDataSimulation() {
+            if (window.liveDataInterval) {
+                clearInterval(window.liveDataInterval);
+                window.liveDataInterval = null;
+            }
+        }
+        
+        // --- Core Navigation Logic ---
+        function showPage(pageId) {
+            const pages = ['loginPage', 'homePage', 'payoutPage', 'compoundingPage'];
+            pages.forEach(id => {
+                const page = document.getElementById(id);
+                // Use opacity transition for a smoother visual effect
+                if (id === pageId) {
+                    page.classList.remove('hidden');
+                    // Ensure opacity is set to 0 before transitioning, except for the initial load
+                    if (page.style.opacity !== '1') {
+                        setTimeout(() => page.style.opacity = '1', 10); // Start transition
+                    }
+                    if (id === 'homePage') {
+                        startLiveDataSimulation();
+                    }
+                } else {
+                    page.style.opacity = '0';
+                    setTimeout(() => page.classList.add('hidden'), 500); // Hide after transition
+                    if (id === 'homePage') {
+                        stopLiveDataSimulation();
+                    }
+                }
+            });
+        }
+        
+        /**
+         * Local client-side login handler.
+         */
+        function handleLogin() {
+            const usernameInput = document.getElementById('username').value;
+            const passwordInput = document.getElementById('password').value;
+            const loginError = document.getElementById('loginErrorMessage');
+
+            // Hardcoded credentials 
+            const correctUsername = "Prince";
+            const correctPassword = "Prince@001ck";
+
+            if (usernameInput === correctUsername && passwordInput === correctPassword) {
+                loginError.classList.add('hidden');
+                console.log("Login Successful! Navigating to homePage.");
+                showPage('homePage'); // This is the navigation call
+            } else {
+                loginError.textContent = "Invalid Username or Password. Please try again.";
+                loginError.classList.remove('hidden');
+                console.log("Login Failed.");
+            }
+        }
+
+        /**
+         * Clears user inputs and navigates back to the login page.
+         */
+        function handleLogout() {
+            document.getElementById('username').value = '';
+            document.getElementById('password').value = '';
+            // Ensure any error messages are hidden on logout
+            document.getElementById('loginErrorMessage').classList.add('hidden');
+            stopLiveDataSimulation(); // Stop the simulation
+            console.log("Logout successful. Navigating to loginPage.");
+            showPage('loginPage');
+        }
+
+        // --- CALCULATION LOGIC ---
+
+        /**
+         * XAUUSD Payout Calculation
+         */
+        function calculatePayout() {
+            const pipsTarget = parseFloat(document.getElementById('pipsTarget').value);
+            const lotSize = parseFloat(document.getElementById('lotSize').value);
+            const numTrades = parseInt(document.getElementById('numTrades').value, 10);
+            
+            const resultContainer = document.getElementById('payoutResultContainer');
+            const resultDisplay = document.getElementById('payoutResult');
+            const detailsDisplay = document.getElementById('payoutDetails');
+            const errorBox = document.getElementById('payoutErrorMessage');
+
+            // 1. Validation Check
+            if (isNaN(pipsTarget) || isNaN(lotSize) || isNaN(numTrades) || pipsTarget <= 0 || lotSize <= 0 || numTrades <= 0) {
+                errorBox.classList.remove('hidden');
+                resultContainer.classList.add('hidden');
+                return;
+            }
+
+            errorBox.classList.add('hidden');
+
+            // 2. Calculation:
+            // Standard Lot (1.00) value for XAUUSD is $10.00 per pip.
+            // Payout = Pips * (Lot Size / 1.00) * $10 per pip * Num Trades
+            const pipValuePerLot = 10.00; // $10.00 per standard lot per pip
+            const totalPayout = pipsTarget * lotSize * pipValuePerLot * numTrades;
+
+            // 3. Update Results
+            resultDisplay.textContent = `$${totalPayout.toFixed(2)}`;
+            resultDisplay.classList.remove('text-green-400', 'text-red-400');
+            // Assuming this is a potential profit calculation, default to green. 
+            // If we needed to specify direction (buy/sell), we'd need another input.
+            resultDisplay.classList.add('text-green-400');
+            
+            detailsDisplay.textContent = `Based on a movement of ${pipsTarget.toFixed(2)} Pips, a position size of ${lotSize.toFixed(2)} lots, and ${numTrades} trades.`;
+            resultContainer.classList.remove('hidden');
+        }
+
+        /**
+         * Compounding Growth Calculation (Geometric Progression)
+         */
+        function calculateCompounding() {
+            const initialCapital = parseFloat(document.getElementById('initialCapital').value);
+            const percentIncrease = parseFloat(document.getElementById('percentIncrease').value);
+            const numDays = parseInt(document.getElementById('numDays').value, 10);
+            
+            const resultContainer = document.getElementById('compoundingResultContainer');
+            const finalCapitalDisplay = document.getElementById('finalCapitalResult');
+            const totalProfitDisplay = document.getElementById('totalProfitResult');
+            const daysSpan = document.getElementById('daysSpan');
+            const breakdownContainer = document.getElementById('dailyBreakdownContainer');
+            const errorBox = document.getElementById('compoundingErrorMessage');
+
+            // 1. Validation Check
+            if (isNaN(initialCapital) || isNaN(percentIncrease) || isNaN(numDays) || initialCapital <= 0 || percentIncrease < 0 || numDays <= 0) {
+                errorBox.classList.remove('hidden');
+                resultContainer.classList.add('hidden');
+                breakdownContainer.innerHTML = '';
+                return;
+            }
+
+            errorBox.classList.add('hidden');
+
+            // 2. Calculation
+            const rate = percentIncrease / 100;
+            let currentCapital = initialCapital;
+            let breakdownHTML = '';
+            
+            breakdownHTML += `
+                <table class="breakdown-table">
+                    <thead>
+                        <tr>
+                            <th>Day</th>
+                            <th>Starting Capital ($)</th>
+                            <th>Daily Profit ($)</th>
+                            <th>Ending Capital ($)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            for (let day = 1; day <= numDays; day++) {
+                const dailyProfit = currentCapital * rate;
+                const nextCapital = currentCapital + dailyProfit;
+
+                breakdownHTML += `
+                    <tr class="${day % 2 === 0 ? 'bg-gray-800/10' : ''}">
+                        <td class="font-bold">${day}</td>
+                        <td>$${currentCapital.toFixed(2)}</td>
+                        <td class="text-green-400">$${dailyProfit.toFixed(2)}</td>
+                        <td class="font-bold">$${nextCapital.toFixed(2)}</td>
+                    </tr>
+                `;
+
+                currentCapital = nextCapital;
+            }
+
+            breakdownHTML += `</tbody></table>`;
+            
+            const finalCapital = currentCapital;
+            const totalProfit = finalCapital - initialCapital;
+
+            // 3. Update Results
+            daysSpan.textContent = numDays;
+            finalCapitalDisplay.textContent = `$${finalCapital.toFixed(2)}`;
+            totalProfitDisplay.textContent = `Total Profit: $${totalProfit.toFixed(2)}`;
+            breakdownContainer.innerHTML = `<h3 class="text-xl font-semibold mb-2 mt-4 text-white">Daily Growth Breakdown</h3>` + breakdownHTML;
+            resultContainer.classList.remove('hidden');
+        }
+        
+        // --- EXPORT FUNCTIONS TO WINDOW SCOPE ---
+        // These make the functions callable from the HTML onclick attributes
+        window.showPage = showPage;
+        window.handleLogin = handleLogin;
+        window.handleLogout = handleLogout; 
+        window.calculatePayout = calculatePayout;
+        window.calculateCompounding = calculateCompounding;
+
+
+        // Initialize the app by showing the login page and initializing Firebase
+        window.onload = () => {
+            const loadingScreen = document.getElementById('loadingScreen');
+            
+            // 1. Start Firebase initialization immediately in the background (no await)
+            initializeFirebase(); 
+            
+            // 2. Set initial opacity for the login page and show it immediately.
+            document.getElementById('loginPage').style.opacity = '1';
+            showPage('loginPage'); // Shows the page immediately
+            
+            // 3. Start the fade-out of the loading screen after a minimal delay
+            setTimeout(() => {
+                loadingScreen.style.opacity = '0';
+                // CRITICAL FIX: Drop the z-index immediately so the transparent element no longer blocks clicks.
+                loadingScreen.style.zIndex = '-1'; 
+
+                // Apply 'hidden' (display: none) after the transition finishes for DOM cleanup
+                setTimeout(() => {
+                    loadingScreen.classList.add('hidden');
+                }, 500); // Wait for fade transition (0.5s) to complete
+            }, 300); // Start fade-out after 300ms
+        };
+    </script>
+</body>
+</html>
