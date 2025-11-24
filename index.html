@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>XAUUSD Financial Calculator Suite</title>
     <!-- Load Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -151,7 +151,7 @@
     <div class="card p-6 md:p-10 w-full max-w-lg rounded-xl">
         
         <!-- Login Page (Initial View) -->
-        <div id="loginPage" class="page">
+        <div id="loginPage" class="page hidden">
             <h1 class="text-4xl font-extrabold text-center mb-4 text-white">🔒 Access Required</h1>
             
             <p class="developer-credit text-center mb-6">Secured by Prince Collins</p>
@@ -167,8 +167,9 @@
                 <!-- Password Input -->
                 <div>
                     <label for="password" class="block text-sm font-medium mb-1">Password</label>
+                    <!-- Removed inline onkeypress handler, now handled by global listener -->
                     <input type="password" id="password" placeholder="Enter Password"
-                           class="w-full p-3 rounded-lg" onkeypress="if(event.key === 'Enter') handleLogin()">
+                           class="w-full p-3 rounded-lg">
                 </div>
             </div>
 
@@ -382,45 +383,8 @@
 
     </div>
 
-    <script type="module">
-        // --- Firebase Initialization (Mandatory Environment Setup) ---
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-        // Global variables provided by the environment
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
-        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
-        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
-
-        let app, db, auth;
-
-        // Function to initialize Firebase and authenticate
-        async function initializeFirebase() {
-            if (!firebaseConfig) {
-                console.error("Firebase configuration is missing.");
-                return;
-            }
-            // Set log level for debugging, as per instructions
-            setLogLevel('Debug');
-            app = initializeApp(firebaseConfig);
-            auth = getAuth(app);
-            db = getFirestore(app);
-
-            try {
-                if (initialAuthToken) {
-                    await signInWithCustomToken(auth, initialAuthToken);
-                    console.log("Firebase signed in with custom token.");
-                } else {
-                    await signInAnonymously(auth);
-                    console.log("Firebase signed in anonymously.");
-                }
-            } catch (error) {
-                console.error("Firebase authentication error:", error);
-            }
-        }
-        
-        // --- NEW DYNAMIC ANALYTICS LOGIC ---
+    <script>
+        // --- DYNAMIC ANALYTICS LOGIC ---
         function startLiveDataSimulation() {
             const livePriceEl = document.getElementById('livePrice');
             const liveChangeEl = document.getElementById('liveChange');
@@ -478,24 +442,40 @@
             }
         }
         
-        // --- Core Navigation Logic ---
-        function showPage(pageId) {
-            const pages = ['loginPage', 'homePage', 'payoutPage', 'compoundingPage'];
-            pages.forEach(id => {
+        // --- Core Navigation Logic with History API ---
+        
+        const VALID_PAGES = ['loginPage', 'homePage', 'payoutPage', 'compoundingPage'];
+
+        /**
+         * Navigates to a new page, optionally pushing a new state to history.
+         * @param {string} pageId The ID of the page element to show.
+         * @param {boolean} isPopped True if triggered by history (popstate), false otherwise.
+         */
+        function showPage(pageId, isPopped = false) {
+            const normalizedPageId = VALID_PAGES.includes(pageId) ? pageId : 'loginPage';
+
+            // 1. Update browser history if this is a user-initiated navigation
+            if (!isPopped) {
+                history.pushState({ page: normalizedPageId }, '', `#${normalizedPageId}`);
+            }
+            
+            // 2. Hide all pages and show the target page
+            VALID_PAGES.forEach(id => {
                 const page = document.getElementById(id);
-                // Use opacity transition for a smoother visual effect
-                if (id === pageId) {
+                if (id === normalizedPageId) {
+                    // Show page logic
                     page.classList.remove('hidden');
-                    // Ensure opacity is set to 0 before transitioning, except for the initial load
-                    if (page.style.opacity !== '1') {
-                        setTimeout(() => page.style.opacity = '1', 10); // Start transition
-                    }
+                    // Use a short delay to start the opacity transition
+                    setTimeout(() => page.style.opacity = '1', 10);
+                    
                     if (id === 'homePage') {
                         startLiveDataSimulation();
                     }
                 } else {
+                    // Hide page logic
                     page.style.opacity = '0';
-                    setTimeout(() => page.classList.add('hidden'), 500); // Hide after transition
+                    // Hide completely after transition completes (0.5s)
+                    setTimeout(() => page.classList.add('hidden'), 500);
                     if (id === 'homePage') {
                         stopLiveDataSimulation();
                     }
@@ -504,21 +484,27 @@
         }
         
         /**
-         * Local client-side login handler.
+         * Local client-side login handler (Hardcoded credentials).
          */
         function handleLogin() {
             const usernameInput = document.getElementById('username').value;
             const passwordInput = document.getElementById('password').value;
             const loginError = document.getElementById('loginErrorMessage');
 
-            // Hardcoded credentials 
-            const correctUsername = "Prince";
-            const correctPassword = "Prince@001ck";
+            // Hardcoded credentials for offline/local functionality
+            const users = {
+                "Prince": "Prince@001ck",
+                "Chris": "Chris@254" // New user added
+            };
 
-            if (usernameInput === correctUsername && passwordInput === correctPassword) {
+            const isAuthenticated = users[usernameInput] === passwordInput;
+
+
+            if (isAuthenticated) {
                 loginError.classList.add('hidden');
                 console.log("Login Successful! Navigating to homePage.");
-                showPage('homePage'); // This is the navigation call
+                // User-initiated navigation, so push a new history state
+                showPage('homePage'); 
             } else {
                 loginError.textContent = "Invalid Username or Password. Please try again.";
                 loginError.classList.remove('hidden');
@@ -536,6 +522,7 @@
             document.getElementById('loginErrorMessage').classList.add('hidden');
             stopLiveDataSimulation(); // Stop the simulation
             console.log("Logout successful. Navigating to loginPage.");
+            // Log out should clear history back to the initial state
             showPage('loginPage');
         }
 
@@ -572,8 +559,6 @@
             // 3. Update Results
             resultDisplay.textContent = `$${totalPayout.toFixed(2)}`;
             resultDisplay.classList.remove('text-green-400', 'text-red-400');
-            // Assuming this is a potential profit calculation, default to green. 
-            // If we needed to specify direction (buy/sell), we'd need another input.
             resultDisplay.classList.add('text-green-400');
             
             detailsDisplay.textContent = `Based on a movement of ${pipsTarget.toFixed(2)} Pips, a position size of ${lotSize.toFixed(2)} lots, and ${numTrades} trades.`;
@@ -652,8 +637,73 @@
             resultContainer.classList.remove('hidden');
         }
         
+        /**
+         * Determines the current visible page ID based on the 'hidden' class and opacity.
+         * @returns {string | null} The ID of the currently visible page.
+         */
+        function getCurrentPageId() {
+            for (const id of VALID_PAGES) {
+                const page = document.getElementById(id);
+                // Check if the page is visible (no 'hidden' class and full opacity)
+                if (!page.classList.contains('hidden') && parseFloat(page.style.opacity || 1) > 0) {
+                    return id;
+                }
+            }
+            return null;
+        }
+
+        /**
+         * Global key press handler to execute actions on 'Enter' key press.
+         * @param {KeyboardEvent} event 
+         */
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                // Prevent default form submission behavior (which can cause a page refresh)
+                event.preventDefault(); 
+
+                const currentPage = getCurrentPageId();
+                
+                // Execute the primary action for the currently visible calculator/page
+                if (currentPage === 'loginPage') {
+                    handleLogin();
+                } else if (currentPage === 'payoutPage') {
+                    calculatePayout();
+                } else if (currentPage === 'compoundingPage') {
+                    calculateCompounding();
+                }
+            }
+        }
+        
+        // Function to handle initial navigation based on URL hash
+        function handleInitialNavigation() {
+            const hash = window.location.hash.substring(1);
+            
+            // Determine the page to show. Default to login if hash is invalid or missing.
+            let initialPageId = VALID_PAGES.includes(hash) ? hash : 'loginPage';
+            
+            // Crucially, initialize the history state without pushing a new entry
+            // This is required to make the back button work correctly from the initial state
+            history.replaceState({ page: initialPageId }, '', `#${initialPageId}`);
+            
+            // Now display the determined page, ensuring only that one is visible initially
+            VALID_PAGES.forEach(id => {
+                const page = document.getElementById(id);
+                if (id === initialPageId) {
+                    page.classList.remove('hidden');
+                    page.style.opacity = '1';
+                } else {
+                    page.classList.add('hidden');
+                    page.style.opacity = '0';
+                }
+            });
+
+            if (initialPageId === 'homePage') {
+                startLiveDataSimulation();
+            }
+        }
+
+
         // --- EXPORT FUNCTIONS TO WINDOW SCOPE ---
-        // These make the functions callable from the HTML onclick attributes
         window.showPage = showPage;
         window.handleLogin = handleLogin;
         window.handleLogout = handleLogout; 
@@ -661,18 +711,23 @@
         window.calculateCompounding = calculateCompounding;
 
 
-        // Initialize the app by showing the login page and initializing Firebase
+        // Initialize the app
         window.onload = () => {
             const loadingScreen = document.getElementById('loadingScreen');
             
-            // 1. Start Firebase initialization immediately in the background (no await)
-            initializeFirebase(); 
+            // 1. Set up the initial state and show the correct page based on URL
+            handleInitialNavigation();
             
-            // 2. Set initial opacity for the login page and show it immediately.
-            document.getElementById('loginPage').style.opacity = '1';
-            showPage('loginPage'); // Shows the page immediately
-            
-            // 3. Start the fade-out of the loading screen after a minimal delay
+            // 2. Setup popstate listener for back/forward buttons
+            window.addEventListener('popstate', (event) => {
+                // The history state contains the pageId we pushed earlier
+                const pageId = event.state?.page || 'loginPage';
+                console.log(`Popstate detected. Navigating to: ${pageId}`);
+                // Call showPage with isPopped=true to prevent history.pushState loop
+                showPage(pageId, true);
+            });
+
+            // 3. Start the fade-out of the loading screen
             setTimeout(() => {
                 loadingScreen.style.opacity = '0';
                 // CRITICAL FIX: Drop the z-index immediately so the transparent element no longer blocks clicks.
@@ -683,6 +738,9 @@
                     loadingScreen.classList.add('hidden');
                 }, 500); // Wait for fade transition (0.5s) to complete
             }, 300); // Start fade-out after 300ms
+            
+            // Attach the global key listener for Enter key functionality
+            document.addEventListener('keydown', handleKeyPress);
         };
     </script>
 </body>
